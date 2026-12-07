@@ -21,7 +21,7 @@ I used only the **front-center camera** (`cam_front_center`) from three A2D2 rec
 
 <figure style="max-width: 260px; margin: 0.75rem auto 1rem;">
   <a href="{{ '/assets/a2d2-embeddings/a2d2-front-center.png' | relative_url }}" style="width: 100%;">
-    <img src="{{ '/assets/a2d2-embeddings/a2d2-front-center.png' | relative_url }}" alt="Front-center view of the street with a city bus along the left side." loading="lazy" style="margin-bottom: 0.35rem;">
+    <img src="{{ '/assets/a2d2-embeddings/a2d2-front-center.png' | relative_url }}" width="260" alt="Front-center view of the street with a city bus along the left side." loading="lazy" style="margin-bottom: 0.35rem;">
   </a>
   <figcaption>Drawing alongside the bus. Original front-center frame 18020 from Audi A2D2 recording 20190401_145936, by Audi AG and Geyer et al. <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.</figcaption>
 </figure>
@@ -53,7 +53,7 @@ Here are the ranks of the first matching clips I found with two-second windows. 
 
 <figure style="max-width: 260px; margin: 0.75rem auto 1rem;">
   <a href="{{ '/assets/a2d2-embeddings/a2d2-parked-right.png' | relative_url }}" style="width: 100%;">
-    <img src="{{ '/assets/a2d2-embeddings/a2d2-parked-right.png' | relative_url }}" alt="A front-center frame showing parked passenger vehicles on the right." loading="lazy" style="margin-bottom: 0.35rem;">
+    <img src="{{ '/assets/a2d2-embeddings/a2d2-parked-right.png' | relative_url }}" width="260" alt="A front-center frame showing parked passenger vehicles on the right." loading="lazy" style="margin-bottom: 0.35rem;">
   </a>
   <figcaption>White cars in the right-side bays at +4 s, the first labeled match in Qwen's results at rank 3 (recording 20180810_150607, frame 301). Original image from Audi A2D2, by Audi AG and Geyer et al. <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.</figcaption>
 </figure>
@@ -72,7 +72,7 @@ I tried 2-, 4- and 8-second windows around the same 43 timestamps. Each model sa
 
 <figure style="max-width: 420px; margin: 0.75rem auto 1rem;">
   <a href="{{ '/assets/a2d2-embeddings/window-sweep.png' | relative_url }}" style="width: 100%;">
-    <img src="{{ '/assets/a2d2-embeddings/window-sweep.png' | relative_url }}" alt="Mean average precision for Cosmos, Clipstral and Qwen at 2, 4 and 8 seconds, using only front-center footage." loading="lazy" style="margin-bottom: 0.35rem;">
+    <img src="{{ '/assets/a2d2-embeddings/window-sweep.png' | relative_url }}" width="420" alt="Mean average precision for Cosmos, Clipstral and Qwen at 2, 4 and 8 seconds, using only front-center footage." loading="lazy" style="margin-bottom: 0.35rem;">
   </a>
   <figcaption>Eight frames per clip at each length. Longer windows spread those frames farther apart.</figcaption>
 </figure>
