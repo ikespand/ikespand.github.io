@@ -2,63 +2,119 @@
   {
     "id": "bus-pass",
     "text": "The ego car drives past an articulated city bus on its left.",
-    "positive_centers": [
-      2,
-      4
-    ],
-    "label_note": "The camera car is alongside the left-side bus. The approach at 0 s is a hard negative."
+    "positive_centers": {
+      "20190401_145936": [
+        2
+      ]
+    },
+    "label_note": "The camera car is alongside the bus. At 0 s it is still approaching, and by +4 s the bus has left the front-center frame."
+  },
+  {
+    "id": "parked-right",
+    "text": "The camera car drives past a parked passenger car close to the right side of the road.",
+    "positive_centers": {
+      "20190401_145936": [
+        2,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        22,
+        24
+      ],
+      "20190401_121727": [
+        -4,
+        -2,
+        0,
+        2,
+        4
+      ],
+      "20180810_150607": [
+        4
+      ]
+    },
+    "label_note": "A parked passenger vehicle is clearly visible near the right edge. Left-only parking, uncertain vehicles, and delivery trucks are omitted."
+  },
+  {
+    "id": "parked-left",
+    "text": "Parked cars line the left side while the right curb is clear of cars.",
+    "positive_centers": {
+      "20190401_145936": [
+        32
+      ],
+      "20180810_150607": [
+        2
+      ]
+    },
+    "label_note": "Nearby cars are parked along the left edge, with the right edge clear in the foreground."
+  },
+  {
+    "id": "blue-truck",
+    "text": "An oncoming blue delivery truck passes close on the left.",
+    "positive_centers": {
+      "20190401_121727": [
+        -2
+      ]
+    },
+    "label_note": "The side of the blue truck fills the left edge during the pass."
+  },
+  {
+    "id": "white-parking",
+    "text": "The camera car passes a row of white vehicles in parking bays on the right next to industrial buildings.",
+    "positive_centers": {
+      "20180810_150607": [
+        4
+      ]
+    },
+    "label_note": "The row of white vehicles is clearly visible on the right at +4 s. By +6 s most of it is out of frame."
   },
   {
     "id": "pedestrian",
-    "text": "A pedestrian walking toward the camera close to the right curb.",
-    "positive_centers": [
-      4
-    ],
-    "label_note": "The close pedestrian at the curb is clearly visible on the right around +4 s."
-  },
-  {
-    "id": "parked-cars",
-    "text": "Rows of parked cars close to both sides of a narrow city street.",
-    "positive_centers": [
-      6,
-      8,
-      10,
-      12,
-      14,
-      16
-    ],
-    "label_note": "Rows of parked passenger vehicles are visible on both sides near the camera."
+    "text": "A small group of pedestrians on the right sidewalk near a beige corner building.",
+    "positive_centers": {
+      "20190401_145936": [
+        0
+      ]
+    },
+    "label_note": "A group occupies the right sidewalk beside the beige corner building at the anchor."
   },
   {
     "id": "red-light",
     "text": "The ego car is stopped behind a dark hatchback at a red traffic light.",
-    "positive_centers": [
-      -24,
-      -22,
-      -20,
-      -18,
-      -16,
-      -14,
-      -12,
-      -10
-    ],
-    "label_note": "The car is stopped based on the vehicle-speed signal and the light still shows red."
+    "positive_centers": {
+      "20190401_145936": [
+        -24,
+        -22,
+        -20,
+        -18,
+        -16,
+        -14,
+        -12,
+        -10
+      ]
+    },
+    "label_note": "The camera car is stationary and the light still shows red."
   },
   {
     "id": "pull-away",
     "text": "The dark car ahead starts to pull away from the stop line at a green light.",
-    "positive_centers": [
-      -6
-    ],
-    "label_note": "The lead car begins moving while the ego vehicle is still stopped."
+    "positive_centers": {
+      "20190401_145936": [
+        -6
+      ]
+    },
+    "label_note": "The lead car begins moving while the camera car is still stopped."
   },
   {
     "id": "oncoming-car",
     "text": "An oncoming dark car passes close on the left at the city intersection.",
-    "positive_centers": [
-      -2,
-      0
-    ],
-    "label_note": "Oncoming dark cars pass within the immediate neighborhood of these centers."
+    "positive_centers": {
+      "20190401_145936": [
+        -2
+      ]
+    },
+    "label_note": "The dark oncoming car is visibly close on the left in the front-center image."
   }
 ]

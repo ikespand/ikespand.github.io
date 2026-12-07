@@ -6,83 +6,83 @@ tags:
   - Autonomous Driving
   - Embeddings
   - A2D2
-excerpt: "Can we find the moment a car drives past a bus just by typing a sentence? Let's try Cosmos-Embed1 and Clipstral on a city drive."
+excerpt: "Can we find a car parked on the right just by typing a sentence? Let's try Cosmos, Clipstral and Qwen on three front-center A2D2 recordings."
 ---
 
 ## Introduction
 
-In the [vLLM post]({{ '/posts/vllm-win-docker/' | relative_url }}), we used a few A2D2 camera frames to ask a model what was happening on the road. This time, let's try it the other way around. If we have a driving log and type “The ego car drives past an articulated city bus on its left,” can we jump to the right moment?
+In the [vLLM post]({{ '/posts/vllm-win-docker/' | relative_url }}), we showed a model some front-camera footage and asked what was happening. Let's try going the other way. If we type “The camera car drives past a parked passenger car close to the right side of the road,” which clips do we get back? And what happens if we switch the query to the left side?
 
-The setup is simple. We cut the drive into short clips, turn each clip into an embedding, and do the same for the text query. A cosine similarity search gives us timestamps to open and review. For a small trial, a list of vectors is enough.
+We turn each video clip into a vector and do the same for the text. Then we sort the clips by cosine similarity and open the highest results. For a small collection, a matrix of vectors is enough.
 
----
+## Putting together a few front-center clips
 
-## Setting up the sample drive
+I used only the **front-center camera** (`cam_front_center`) from three A2D2 recordings. In `20190401_145936` the car passes a city bus. In `20190401_121727` we get parked cars alongside a stone building and an oncoming blue truck. In `20180810_150607` we drive along an industrial street with parking bays. Keeping the same camera position gives us a consistent view of the road and its two curbs. I pulled nearby frames from the public mirror to give each scene more context. [Audi A2D2 dataset](https://a2d2-dataset.github.io/) · [AWS Open Data mirror](https://registry.opendata.aws/aev-a2d2/)
 
-I used the front-left camera from A2D2 sequence `20190401_145936`. The preview contains 40 frames, just over a second of driving, so I pulled nearby frames from the same recording. That gives us about 74 seconds to look through, including a stop at a traffic light, a pass by a bus, and a stretch with parked cars on both sides. [Audi A2D2 dataset](https://a2d2-dataset.github.io/) · [AWS Open Data mirror](https://registry.opendata.aws/aev-a2d2/)
-
-<figure>
-  <img src="{{ '/assets/a2d2-embeddings/a2d2-front-left.png' | relative_url }}" alt="Front-left camera view with an articulated bus on the left, parked cars on the right, and people on the sidewalk." loading="lazy">
-  <figcaption>At +2 s, the camera car is alongside the bus. Original frame 18050 from the Audi Autonomous Driving Dataset, by Audi AG and Geyer et al. <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.</figcaption>
+<figure style="max-width: 260px; margin: 0.75rem auto 1rem;">
+  <a href="{{ '/assets/a2d2-embeddings/a2d2-front-center.png' | relative_url }}" style="width: 100%;">
+    <img src="{{ '/assets/a2d2-embeddings/a2d2-front-center.png' | relative_url }}" alt="Front-center view of the street with a city bus along the left side." loading="lazy" style="margin-bottom: 0.35rem;">
+  </a>
+  <figcaption>Drawing alongside the bus. Original front-center frame 18020 from Audi A2D2 recording 20190401_145936, by Audi AG and Geyer et al. <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.</figcaption>
 </figure>
 
-| Model | What it can embed | What I tried |
-| :-- | :-- | :-- |
-| **NVIDIA Cosmos-Embed1-448p** | Text and video | Eight frames per clip, using the default 448 × 448 resize |
-| **Mistral Clipstral** | Multilingual text, images and video | Eight frames for the comparison, then 16 on the longer clips, preserving aspect ratio |
-| **Uber EmbedAnythingAV** | Text, video, LiDAR, radar and ego trajectory in the paper | The project still lists its code as coming soon, so I looked at how it uses the extra sensors |
+| Model | Video input I used |
+| :-- | :-- |
+| **NVIDIA Cosmos-Embed1-448p** | Eight frames at its default square 448-pixel resize |
+| **Mistral Clipstral** | Eight frames with a 448-pixel long edge, preserving aspect ratio |
+| **Qwen3-VL-Embedding-2B** | Eight frames, preserving aspect ratio and rounding the dimensions to multiples of 32 around a 448-pixel long edge |
 
-[NVIDIA model card](https://huggingface.co/nvidia/Cosmos-Embed1-448p) · [Mistral model card](https://huggingface.co/mistralai/Mistral-Multimodal-Embed-1B) · [EmbedAnythingAV project](https://github.com/jacobson15p/EmbedAnythingAV-code)
+Qwen's 2B checkpoint is the off-the-shelf Qwen video embedder. It gives us a third model to try with the same clips and queries. [Cosmos model card](https://huggingface.co/nvidia/Cosmos-Embed1-448p) · [Clipstral model card](https://huggingface.co/mistralai/Mistral-Multimodal-Embed-1B) · [Qwen model card](https://huggingface.co/Qwen/Qwen3-VL-Embedding-2B)
 
-## Trying a search
+## Try a search
 
-Let's start with 2-second clips. I placed their centers two seconds apart and used the same 33 timestamps again for the 4- and 8-second runs. To follow along, grab the [frame fetcher]({{ '/assets/a2d2-embeddings/fetch-a2d2.py' | relative_url }}), [search script]({{ '/assets/a2d2-embeddings/benchmark.py' | relative_url }}) and [queries]({{ '/assets/a2d2-embeddings/queries.json' | relative_url }}), then set up the Python environment in the [run instructions]({{ '/assets/a2d2-embeddings/reproduce.txt' | relative_url }}).
+The notebook walks through setup, runs a search on two-second clips, and plays the top result. You can try your own query or switch models to see what comes back. [Open the A2D2 video search notebook on GitHub](https://github.com/ikespand/pyexamples/blob/master/a2d2/a2d2_video_search.ipynb).
 
-```bash
-python fetch-a2d2.py ./front-left
+Here are the ranks of the first matching clips I found with two-second windows. Rank 1 means the first result matched what I was looking for.
 
-OMP_NUM_THREADS=2 python benchmark.py cosmos ./front-left queries.json cosmos.json \
-  --revision f60ec73636eb7c9cc25267367713b7b1b0cffaf3
+| What we typed | Cosmos | Clipstral | Qwen |
+| :-- | --: | --: | --: |
+| Bus on the left | 4 | 2 | 2 |
+| Parked passenger car on the right | 4 | 1 | 3 |
+| Blue truck passing on the left | 2 | 1 | 1 |
+| White vehicles in right-side parking bays | 3 | 2 | 2 |
+| Pedestrians on the right sidewalk | 1 | 6 | 3 |
+| Parked cars on the left, right side clear | 18 | 10 | 26 |
 
-OMP_NUM_THREADS=2 python benchmark.py clipstral ./front-left queries.json clipstral.json \
-  --revision bfdaf7bd6fd65a1c3c5cbb3cecf884ce153751ff
-```
+**Parked car on the right.** Clipstral's first three hits all showed cars parked near the stone building. Cosmos found its first match on that same drive at rank 4. Qwen went to the industrial street, where its top clip starts with the white cars in view, but most have slipped out of frame by the center timestamp. Its first labeled match was the +4 s clip at rank 3. When I asked for parked cars on the left with the right side clear, none of the three found a match in its top five.
 
-For the bus query, both models gave me the same first three results with 2-second clips. The timestamps are relative to frame 17990, just before the pass.
+<figure style="max-width: 260px; margin: 0.75rem auto 1rem;">
+  <a href="{{ '/assets/a2d2-embeddings/a2d2-parked-right.png' | relative_url }}" style="width: 100%;">
+    <img src="{{ '/assets/a2d2-embeddings/a2d2-parked-right.png' | relative_url }}" alt="A front-center frame showing parked passenger vehicles on the right." loading="lazy" style="margin-bottom: 0.35rem;">
+  </a>
+  <figcaption>White cars in the right-side bays at +4 s, the first labeled match in Qwen's results at rank 3 (recording 20180810_150607, frame 301). Original image from Audi A2D2, by Audi AG and Geyer et al. <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.</figcaption>
+</figure>
 
-```text
-1. +2 s   Alongside the bus
-2. +4 s   Finishing the pass
-3.  0 s   Approaching the bus
-```
-
-The other searches were more mixed. Clipstral put the close pedestrian at the top. Cosmos put the moment when the car ahead pulls away at rank 2, compared with rank 11 for Clipstral. For the oncoming car passing on the left, I had to go past the first five results with either model.
+**Bus, truck and pedestrians.** For the bus query, Qwen opened on the approach at 0 s. Clipstral picked an even earlier view. Both put the clip alongside the bus at +2 s second. For the other queries, Cosmos took me straight to the pedestrians, and Qwen and Clipstral both put the blue truck pass first. The times are relative to each recording's own anchor frame. [Recording timestamps and anchors]({{ '/assets/a2d2-embeddings/scenes.json' | relative_url }})
 
 ## What happens if we use a longer clip?
 
-With eight frames spread over eight seconds, both models put the bus approach first. The bus pass is visible later in that clip, so this is a reasonable result if we want some context. If we want the timestamp to land alongside the bus, the shorter clip is handier. Giving Clipstral 16 frames over the same eight seconds brought the pass back to the top.
+I tried 2-, 4- and 8-second windows around the same 43 timestamps. Each model saw the same eight source frames for a given clip. The table averages all nine queries. Higher mean average precision (mAP) means the labeled matches tend to show up earlier. Encode times are median per clip in BF16 on my RTX 5060 Ti under WSL and include preprocessing after image decode.
 
-Here's how the window sizes compared across all six searches. Higher mAP means the clips I marked as relevant tended to appear earlier in the results.
+| Model | 2 s mAP | 4 s mAP | 8 s mAP | 2 s encode |
+| :-- | --: | --: | --: | --: |
+| Cosmos-Embed1-448p | 0.507 | 0.404 | 0.365 | 834 ms |
+| Clipstral | 0.449 | 0.291 | 0.433 | 321 ms |
+| Qwen3-VL-Embedding-2B | 0.516 | 0.383 | 0.356 | 232 ms |
 
-| Video input | 2 s mAP | 4 s mAP | 8 s mAP |
-| :-- | --: | --: | --: |
-| Cosmos-Embed1-448p, 8 frames | **0.686** | 0.555 | 0.532 |
-| Clipstral, 8 frames | **0.677** | 0.666 | 0.481 |
-| Clipstral, 16 frames | — | 0.665 | 0.573 |
-
-<figure>
-  <img src="{{ '/assets/a2d2-embeddings/window-sweep.png' | relative_url }}" alt="Mean average precision at 2, 4 and 8 seconds for Cosmos and Clipstral. Both eight-frame runs scored highest at two seconds." loading="lazy">
-  <figcaption>The dashed line shows what happens when Clipstral gets 16 frames over the longer clips.</figcaption>
+<figure style="max-width: 420px; margin: 0.75rem auto 1rem;">
+  <a href="{{ '/assets/a2d2-embeddings/window-sweep.png' | relative_url }}" style="width: 100%;">
+    <img src="{{ '/assets/a2d2-embeddings/window-sweep.png' | relative_url }}" alt="Mean average precision for Cosmos, Clipstral and Qwen at 2, 4 and 8 seconds, using only front-center footage." loading="lazy" style="margin-bottom: 0.35rem;">
+  </a>
+  <figcaption>Eight frames per clip at each length. Longer windows spread those frames farther apart.</figcaption>
 </figure>
 
-I also tried replacing the eight frames of each 4-second clip with eight copies of the middle frame. The score actually improved for both models. A single picture can already tell us a lot about buses, parked cars and red lights. I'd like to try more prompts where the order matters, such as a vehicle pulling away versus pulling up to the same stop line.
+**Two seconds was the best starting point here.** All three models had their highest average score at that length. With eight seconds, the same eight frames cover more ground but give us fewer looks at the exact pass. The bus fell from rank 2 to rank 8 with Clipstral and from rank 4 to rank 10 with Cosmos. The same longer window helped Clipstral with the white cars in the industrial parking bays, which moved from rank 2 to rank 1. I'd index short clips for this footage and open a few extra seconds around a hit when I need context.
 
-On my RTX 5060 Ti under WSL, encoding a 2-second clip took a median of **363 ms for Clipstral** and **806 ms for Cosmos**, including model preprocessing and excluding image decode. Both the worked examples and the timing come from one camera on one drive. I'd start with 2-second clips for this footage and open a little extra video on either side when reviewing a hit. [Cosmos results]({{ '/assets/a2d2-embeddings/cosmos.json' | relative_url }}) · [Clipstral results]({{ '/assets/a2d2-embeddings/clipstral.json' | relative_url }})
+This is a small trial with three excerpts, one camera view and a handful of searches. Adjacent clips can show the same event, and I judged relevance near the center so each hit would take me to a useful timestamp. I'd look at the clips alongside the score when deciding what to keep. [Cosmos results]({{ '/assets/a2d2-embeddings/cosmos.json' | relative_url }}) · [Clipstral results]({{ '/assets/a2d2-embeddings/clipstral.json' | relative_url }}) · [Qwen results]({{ '/assets/a2d2-embeddings/qwen.json' | relative_url }})
 
 ---
 
-## What about LiDAR and vehicle motion?
+## What's next?
 
-The A2D2 preview already gives us a matching point cloud for each of the 40 camera frames, plus timestamped vehicle signals such as speed and angular velocity. There's a nice example of why this matters right before the bus. The light turns green, but our car is still stopped for a moment. For a query about when the car itself starts moving, speed gives us something concrete to check alongside the video.
-
-EmbedAnythingAV is the one I'd like to try here once its code is available. It embeds point clouds and turns ego motion into short descriptions of phases like braking, stopping and turning. In the paper's nuReasoning example, adding LiDAR to video moved top-result recall from 54.0% to 55.1%. I'd try video plus vehicle speed first for queries about stops and pull-aways, then see where LiDAR helps with objects that are hard to make out in the camera. [EmbedAnythingAV paper](https://arxiv.org/abs/2611.35159) · [Audi A2D2 dataset](https://a2d2-dataset.github.io/)
+A2D2's front-center camera metadata gives us the filename of the corresponding point cloud. The vehicle signals give us a way to check when the camera car stops or moves. **To do:** try EmbedAnythingAV when its inference code and checkpoints are available, and see what LiDAR or ego-motion information adds to video search. [A2D2 sensor documentation](https://a2d2-dataset.github.io/) · [EmbedAnythingAV project](https://github.com/jacobson15p/EmbedAnythingAV-code)

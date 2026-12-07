@@ -1,45 +1,49 @@
-"""Fetch sparse front-left frames around the local A2D2 preview from the public mirror."""
+"""Download sparse A2D2 front-center frame and timestamp pairs from the public mirror."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from http.client import IncompleteRead
+import json
 from pathlib import Path
 import tempfile
 import time
 from urllib.request import urlopen
 
-SEQUENCE = "20190401_145936"
-PREFIX = "20190401145936_camera_frontleft"
-ANCHOR = 17990
 MIRROR = "https://audi-autonomous-driving-dataset.s3.eu-central-1.amazonaws.com"
-CAMERA = f"camera_lidar/{SEQUENCE}/camera/cam_front_left"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--preview", type=Path, help="Reuse matching files from this local camera folder")
-    args = parser.parse_args()
-    args.output.mkdir(parents=True, exist_ok=True)
+def frame_name(scene, frame_id):
+    return f"{scene.replace('_', '')}_camera_frontcenter_{frame_id:09d}"
 
-    def fetch(name):
-        out = args.output / name
+
+def download_frames(output, scenes, preview=None, workers=16):
+    files = []
+    for scene, spec in scenes.items():
+        remote = f"camera_lidar/{scene}/camera/cam_front_center"
+        folder = output / scene
+        folder.mkdir(parents=True, exist_ok=True)
+        start, stop = spec["sample_offsets"]
+        for offset in range(start, stop + 1, 6):
+            name = frame_name(scene, spec["anchor_frame"] + offset)
+            files.extend((folder / f"{name}.{extension}", remote) for extension in ("png", "json"))
+
+    def fetch(item):
+        out, remote = item
         if out.exists():
             return
-        local = args.preview / name if args.preview else None
+        local = preview / remote / out.name if preview else None
         if local and local.is_file():
             data = local.read_bytes()
         else:
-            for attempt in range(3):
+            for attempt in range(4):
                 try:
-                    with urlopen(f"{MIRROR}/{CAMERA}/{name}", timeout=25) as response:
+                    with urlopen(f"{MIRROR}/{remote}/{out.name}", timeout=60) as response:
                         data = response.read()
                     break
                 except (OSError, IncompleteRead):
-                    if attempt == 2:
+                    if attempt == 3:
                         raise
                     time.sleep(2 ** attempt)
-
-        with tempfile.NamedTemporaryFile(dir=args.output, delete=False) as pending:
+        with tempfile.NamedTemporaryFile(dir=out.parent, delete=False) as pending:
             temp = Path(pending.name)
             try:
                 pending.write(data)
@@ -48,14 +52,16 @@ def main():
             finally:
                 temp.unlink(missing_ok=True)
 
-    names = [f"{PREFIX}_{frame:09d}.{extension}"
-             for frame in range(ANCHOR - 1110, ANCHOR + 1111, 6)
-             for extension in ("png", "json")]
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        for index, _ in enumerate(pool.map(fetch, names), start=1):
-            if index % 100 == 0 or index == len(names):
-                print(f"{index}/{len(names)} files", flush=True)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for index, _ in enumerate(pool.map(fetch, files), start=1):
+            if index % 100 == 0 or index == len(files):
+                print(f"{index}/{len(files)} files", flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--scenes", type=Path, default=Path(__file__).with_name("scenes.json"))
+    parser.add_argument("--preview", type=Path, help="Local a2d2-preview root, if available")
+    args = parser.parse_args()
+    download_frames(args.output, json.loads(args.scenes.read_text()), args.preview)
