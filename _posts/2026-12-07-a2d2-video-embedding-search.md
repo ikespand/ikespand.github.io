@@ -58,7 +58,7 @@ Here are the ranks of the first matching clips I found with two-second windows. 
   <figcaption>White cars in the right-side bays at +4 s, the first labeled match in Qwen's results at rank 3 (recording 20180810_150607, frame 301). Original image from Audi A2D2, by Audi AG and Geyer et al. <a href="https://creativecommons.org/licenses/by-nd/4.0/">CC BY-ND 4.0</a>.</figcaption>
 </figure>
 
-**Bus, truck and pedestrians.** For the bus query, Qwen opened on the approach at 0 s. Clipstral picked an even earlier view. Both put the clip alongside the bus at +2 s second. For the other queries, Cosmos took me straight to the pedestrians, and Qwen and Clipstral both put the blue truck pass first. The times are relative to each recording's own anchor frame. [Recording timestamps and anchors]({{ '/assets/a2d2-embeddings/scenes.json' | relative_url }})
+**Bus, truck and pedestrians.** For the bus query, Qwen opened on the approach at 0 s. Clipstral picked an even earlier view. Both put the clip alongside the bus at +2 s. For the other queries, Cosmos took me straight to the pedestrians, and Qwen and Clipstral both put the blue truck pass first. The times are relative to each recording's own anchor frame.
 
 ## What happens if we use a longer clip?
 
@@ -79,7 +79,7 @@ I tried 2-, 4- and 8-second windows around the same 43 timestamps. Each model sa
 
 **Two seconds was the best starting point here.** All three models had their highest average score at that length. With eight seconds, the same eight frames cover more ground but give us fewer looks at the exact pass. The bus fell from rank 2 to rank 8 with Clipstral and from rank 4 to rank 10 with Cosmos. The same longer window helped Clipstral with the white cars in the industrial parking bays, which moved from rank 2 to rank 1. I'd index short clips for this footage and open a few extra seconds around a hit when I need context.
 
-This is a small trial with three excerpts, one camera view and a handful of searches. Adjacent clips can show the same event, and I judged relevance near the center so each hit would take me to a useful timestamp. I'd look at the clips alongside the score when deciding what to keep. [Cosmos results]({{ '/assets/a2d2-embeddings/cosmos.json' | relative_url }}) · [Clipstral results]({{ '/assets/a2d2-embeddings/clipstral.json' | relative_url }}) · [Qwen results]({{ '/assets/a2d2-embeddings/qwen.json' | relative_url }})
+This is a small trial with three excerpts, one camera view and a handful of searches. Adjacent clips can show the same event, and I judged relevance near the center so each hit would take me to a useful timestamp. I'd look at the clips alongside the score when deciding what to keep.
 
 ---
 
