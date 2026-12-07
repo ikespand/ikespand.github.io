@@ -1,0 +1,36 @@
+A2D2 front-left video retrieval pilot
+====================================
+
+Download fetch-a2d2.py, benchmark.py and queries.json from the article into
+one directory. The fetcher reads the public AWS Open Data mirror, samples
+every sixth camera frame around frame 17990, and saves each image and
+timestamp sidecar. The PNG files total about 1 GB. You can pass --preview
+followed by your local path to cam_front_left to reuse matching preview files.
+
+  python fetch-a2d2.py ./front-left
+
+Create a Python virtual environment. Install CUDA-capable PyTorch and
+torchvision for your GPU from https://pytorch.org/get-started/locally/.
+This pilot used torch 2.8.0 and torchvision 0.23.0. Install the other
+dependencies and run the pinned Hugging Face model revisions:
+
+  python -m pip install transformers==4.57.1 einops==0.8.2 numpy==1.25.0 pillow opencv-python-headless==4.11.0.86
+
+  OMP_NUM_THREADS=2 python benchmark.py cosmos ./front-left queries.json cosmos.json --revision f60ec73636eb7c9cc25267367713b7b1b0cffaf3
+  OMP_NUM_THREADS=2 python benchmark.py clipstral ./front-left queries.json clipstral.json --revision bfdaf7bd6fd65a1c3c5cbb3cecf884ce153751ff
+
+The model cards use custom code loaded by Transformers. Review the pinned
+source before running it. The benchmark uses BF16 on CUDA by default.
+Passing --device cpu runs in float32 and changes timing and numeric results.
+Scores use a full cosine ranking for each query, with exact ties broken by
+ascending candidate timestamp. In the fixed-center labels, each timestamp is
+in seconds relative to the camera timestamp of frame 17990.
+
+The eight-frame forward runs are the matched comparison. Clipstral also
+runs 16 frames over 4 and 8 seconds to stay within the sampled camera rate.
+The 4-second controls use either a repeated center frame or reverse the
+ordered frame list. Results include all cosines in the candidate-center
+order, plus each query's top five, first relevant rank and average precision.
+
+Data: Audi Autonomous Driving Dataset (Audi AG and Geyer et al.),
+CC BY-ND 4.0, https://a2d2-dataset.github.io/.
